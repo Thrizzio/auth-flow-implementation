@@ -1,36 +1,37 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { loginUser } from '../api/auth';
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { loginUser } from '../api/auth'
+import { useAuth } from '../context/AuthContext'
 
 export const useLogin = () => {
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState(null);
-  const navigate = useNavigate();
+  const [isLoading, setIsLoading] = useState(false)
+  const [error, setError] = useState(null)
+  const navigate = useNavigate()
+  const { login } = useAuth()
 
   const handleLogin = async ({ email, password }) => {
-    // Validation
     if (!email || !password) {
-      return;
+      return
     }
 
-    setIsLoading(true);
-    setError(null);
+    setIsLoading(true)
+    setError(null)
 
     try {
-      const data = await loginUser({ email, password });
-      // On success: navigate to /dashboard
-      navigate('/dashboard', { state: { user: data.user } });
+      const data = await loginUser({ email, password })
+      login(data.user, data.token)
+      navigate('/dashboard')
     } catch (err) {
-      setError(err.message || 'Login failed');
+      setError(err.message || 'Login failed')
     } finally {
-      setIsLoading(false);
+      setIsLoading(false)
     }
-  };
+  }
 
-  return { 
-    handleLogin, 
-    isLoading, 
+  return {
+    handleLogin,
+    isLoading,
     error,
-    clearError: () => setError(null)
-  };
-};
+    clearError: () => setError(null),
+  }
+}
