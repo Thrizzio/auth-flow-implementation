@@ -1,64 +1,30 @@
-import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
-import LoginForm from './features/LoginForm';
-import OrdersList from './features/OrdersList';
-import { LogOut, User } from 'lucide-react';
+import { Navigate, Route, Routes } from 'react-router-dom'
+import ProtectedRoute from './components/ProtectedRoute'
+import Navbar from './components/Navbar'
+import { useAuth } from './context/AuthContext'
+import LoginForm from './features/LoginForm'
+import OrdersList from './features/OrdersList'
 
-const Header = ({ user }) => {
-  return (
-    <header className="flex items-center justify-between p-6 bg-slate-900/80 backdrop-blur-xl border-b border-white/5 sticky top-0 z-50">
-      <div className="flex items-center gap-2">
-        <div className="w-8 h-8 bg-gradient-to-tr from-primary-600 to-primary-400 rounded-lg shadow-lg shadow-primary-500/20" />
-        <span className="text-xl font-bold bg-gradient-to-r from-white to-slate-400 bg-clip-text text-transparent">
-          FormFlow
-        </span>
-      </div>
-      
-      {user && (
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-2 px-3 py-1.5 bg-white/5 border border-white/10 rounded-full">
-            <User className="w-4 h-4 text-primary-400" />
-            <span className="text-sm font-medium text-slate-300">{user.email}</span>
-          </div>
-          <button 
-            className="p-2 text-slate-400 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-all"
-            title="Log out"
-          >
-            <LogOut className="w-5 h-5" />
-          </button>
-        </div>
-      )}
-    </header>
-  );
-};
-
-const Layout = ({ children, user }) => {
+const Layout = ({ children }) => {
   return (
     <div className="min-h-screen bg-[#0f172a] text-slate-200">
-      <Header user={user} />
+      <Navbar />
       <main className="max-w-7xl mx-auto px-6 py-12 flex flex-col items-center">
         {children}
       </main>
-      
+
       <footer className="py-8 text-center border-t border-white/5">
         <p className="text-slate-500 text-sm">
           Built with &hearts; for the React Testing Challenge.
         </p>
       </footer>
     </div>
-  );
-};
+  )
+}
 
 const Dashboard = () => {
-  const location = useLocation();
-  const user = location.state?.user;
-
-  if (!user) {
-    return <Navigate to="/" replace />;
-  }
-
   return (
-    <Layout user={user}>
+    <Layout>
       <div className="w-full flex flex-col items-center">
         <div className="text-center mb-12">
           <h2 className="text-4xl font-extrabold text-white mb-3">Your Orders</h2>
@@ -67,10 +33,40 @@ const Dashboard = () => {
         <OrdersList />
       </div>
     </Layout>
-  );
-};
+  )
+}
+
+const Settings = () => {
+  return (
+    <Layout>
+      <div className="w-full max-w-2xl rounded-3xl border border-white/10 bg-white/5 p-8">
+        <h2 className="text-3xl font-bold text-white mb-3">Settings</h2>
+        <p className="text-slate-400">Account preferences are available only to authenticated users.</p>
+      </div>
+    </Layout>
+  )
+}
+
+const Profile = () => {
+  const { user } = useAuth()
+
+  return (
+    <Layout>
+      <div className="w-full max-w-2xl rounded-3xl border border-white/10 bg-white/5 p-8">
+        <h2 className="text-3xl font-bold text-white mb-3">Profile</h2>
+        <p className="text-slate-300">Signed in as {user?.name || user?.email}</p>
+      </div>
+    </Layout>
+  )
+}
 
 const Login = () => {
+  const { isAuthenticated } = useAuth()
+
+  if (isAuthenticated) {
+    return <Navigate to="/dashboard" replace />
+  }
+
   return (
     <div className="min-h-screen bg-[#0f172a] bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-primary-900/20 via-slate-900 to-slate-950 flex flex-col items-center justify-center p-6">
       <div className="mb-12 flex items-center gap-3 scale-125">
@@ -85,19 +81,41 @@ const Login = () => {
         All systems operational
       </div>
     </div>
-  );
-};
+  )
+}
 
 function App() {
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<Login />} />
-        <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-    </BrowserRouter>
-  );
+    <Routes>
+      <Route path="/" element={<Login />} />
+      <Route path="/login" element={<Login />} />
+      <Route
+        path="/dashboard"
+        element={
+          <ProtectedRoute>
+            <Dashboard />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/settings"
+        element={
+          <ProtectedRoute>
+            <Settings />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/profile"
+        element={
+          <ProtectedRoute>
+            <Profile />
+          </ProtectedRoute>
+        }
+      />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  )
 }
 
-export default App;
+export default App
